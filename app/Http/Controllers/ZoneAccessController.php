@@ -6,6 +6,7 @@ use App\Models\AccessLog;
 use App\Models\Credential;
 use App\Models\Vehicle;
 use App\Models\Zone;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -30,10 +31,14 @@ class ZoneAccessController extends Controller
             ? $this->attemptVehicularAccess($imagePath, $zone)
             : $this->attemptCredentialAccess($imagePath, $zone);
 
+        $time = Carbon::now();
+        $time->setTimezone(config('app.timezone'));
+        $time->subDay();
         $log = AccessLog::create([
             'log_code'         => Str::random(12),
             'zone_id'          => $zone->id,
             'action_type'      => 'zone_access',
+            'created_at' => $time,
             'is_authorized'    => $result['authorized'],
             'credential_type'  => $result['credential_type'],
             'credential_value' => $result['credential_value'],
@@ -155,7 +160,7 @@ class ZoneAccessController extends Controller
         ];
     }
 
-    private function extractCredentialCodeFromAzure(array $payload): string
+    protected function extractCredentialCodeFromAzure(array $payload): string
     {
         foreach ($payload['readResult']['blocks'] ?? [] as $block) {
             foreach ($block['lines'] ?? [] as $line) {
@@ -172,7 +177,7 @@ class ZoneAccessController extends Controller
         return '';
     }
 
-    private function userHasZoneAccess($user, int $zoneId): bool
+    protected function userHasZoneAccess($user, int $zoneId): bool
     {
         return $user->roles
             ->where('enabled', true)

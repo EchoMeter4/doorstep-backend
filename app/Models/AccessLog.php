@@ -19,6 +19,7 @@ class AccessLog extends Model
         'credential_type',
         'credential_value',
         'ip_address',
+        'created_at',
     ];
 
     protected function casts(): array
